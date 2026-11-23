@@ -265,7 +265,7 @@
       const title = document.createElement('h3');
       title.textContent = post.title;
       const summary = document.createElement('p');
-      summary.textContent = `${post.category} · /blog#${post.slug}`;
+      summary.textContent = `${post.category} · /blog/${post.slug}`;
       const status = document.createElement('span');
       status.className = `post-status${post.published ? ' is-live' : ''}`;
       status.textContent = post.published ? 'Published' : 'Draft';

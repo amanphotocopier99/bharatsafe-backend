@@ -144,6 +144,18 @@ router.get('/posts', async (req, res) => {
   }
 });
 
+router.get('/posts/:slug', async (req, res) => {
+  try {
+    await ensureDefaults();
+    const post = await JournalPost.findOne({ slug: req.params.slug, published: true }).lean();
+    if (!post) return res.status(404).json({ error: 'Journal story not found.' });
+    res.json(serializePost(post));
+  } catch (error) {
+    console.error('Fetch journal story failed:', error.message);
+    res.status(500).json({ error: 'Could not load the journal story.' });
+  }
+});
+
 router.use(requireAuth);
 
 router.get('/admin/posts', async (req, res) => {

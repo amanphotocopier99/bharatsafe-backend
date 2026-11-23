@@ -61,6 +61,10 @@ app.get('/product-:slug', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'product.html'));
 });
 
+app.get('/blog/:slug', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'blog-story.html'));
+});
+
 // SPA fallback — do NOT swallow file or API requests
 app.get(/.*/, (req, res) => {
   if (req.path.startsWith('/api') || path.extname(req.path)) {

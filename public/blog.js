@@ -25,10 +25,12 @@ function renderPosts(posts) {
   posts.forEach((post, index) => {
     const card = document.createElement('article');
     card.className = `post-card ${index === 0 ? 'featured-post' : ''}`;
-    card.id = post.slug;
+    const storyUrl = `/blog/${encodeURIComponent(post.slug)}`;
 
-    const artwork = document.createElement('div');
+    const artwork = document.createElement('a');
     artwork.className = `post-art post-art-${index % 3}`;
+    artwork.href = storyUrl;
+    artwork.setAttribute('aria-label', `Read ${post.title}`);
     if (post.cover) {
       const cover = document.createElement('img');
       cover.src = post.cover;
@@ -49,22 +51,19 @@ function renderPosts(posts) {
     meta.append(category, date);
 
     const title = document.createElement('h2');
-    title.textContent = post.title;
+    const titleLink = document.createElement('a');
+    titleLink.href = storyUrl;
+    titleLink.textContent = post.title;
+    title.append(titleLink);
     const excerpt = document.createElement('p');
     excerpt.textContent = post.excerpt;
 
-    const details = document.createElement('details');
-    const summary = document.createElement('summary');
-    summary.textContent = 'Read story ↗';
-    const content = document.createElement('div');
-    content.className = 'story-content';
-    String(post.content || '').split(/\r?\n/).filter(Boolean).forEach((line) => {
-      const paragraph = document.createElement('p');
-      paragraph.textContent = line;
-      content.append(paragraph);
-    });
-    details.append(summary, content);
-    card.append(artwork, meta, title, excerpt, details);
+    const readLink = document.createElement('a');
+    readLink.className = 'read-story-link';
+    readLink.href = storyUrl;
+    readLink.textContent = 'Read story ↗';
+
+    card.append(artwork, meta, title, excerpt, readLink);
     grid.append(card);
   });
 }
