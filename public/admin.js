@@ -297,9 +297,151 @@
   const postForm = document.getElementById('post-form');
   const postTitle = document.getElementById('post-title');
   const postSlug = document.getElementById('post-slug');
+  const postContent = document.getElementById('post-content');
+  const postFaqList = document.getElementById('post-faq-list');
+  const postFaqEmpty = document.getElementById('post-faq-empty');
   const postCoverInput = document.getElementById('post-cover');
   const postCoverPreview = document.getElementById('post-cover-preview');
   const postMessage = statusMessages.get('posts');
+  let editorHistory = [''];
+  let editorHistoryIndex = 0;
+  let restoringEditorHistory = false;
+
+  function resetEditorHistory(value) {
+    editorHistory = [value];
+    editorHistoryIndex = 0;
+    postContent.value = value;
+  }
+
+  postContent.addEventListener('input', () => {
+    if (restoringEditorHistory || editorHistory[editorHistoryIndex] === postContent.value) return;
+    editorHistory = editorHistory.slice(0, editorHistoryIndex + 1);
+    editorHistory.push(postContent.value);
+    editorHistoryIndex = editorHistory.length - 1;
+  });
+
+  function insertEditorText(value, selectionStart, selectionEnd) {
+    postContent.setRangeText(value, selectionStart, selectionEnd, 'select');
+    postContent.dispatchEvent(new Event('input', { bubbles: true }));
+    postContent.focus();
+  }
+
+  function formatSelectedLines(prefix, suffix = '') {
+    const start = postContent.selectionStart;
+    const end = postContent.selectionEnd;
+    const lineStart = postContent.value.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+    const nextNewline = postContent.value.indexOf('\n', end);
+    const lineEnd = nextNewline === -1 ? postContent.value.length : nextNewline;
+    const selected = postContent.value.slice(lineStart, lineEnd);
+    const wrapped = `${prefix}\n${selected}\n${suffix}`;
+    insertEditorText(wrapped, lineStart, lineEnd);
+  }
+
+  function toggleLinePrefix(prefix) {
+    const start = postContent.selectionStart;
+    const end = postContent.selectionEnd;
+    const lineStart = postContent.value.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+    const nextNewline = postContent.value.indexOf('\n', end);
+    const lineEnd = nextNewline === -1 ? postContent.value.length : nextNewline;
+    const lines = postContent.value.slice(lineStart, lineEnd).split('\n');
+    const removePrefix = lines.every((line) => line.startsWith(prefix));
+    const updated = lines.map((line) => {
+      if (removePrefix) return line.slice(prefix.length);
+      return `${prefix}${line.replace(/^(#{1,3}\s+|- |\d+\.\s+|>\s?)/, '')}`;
+    }).join('\n');
+    insertEditorText(updated, lineStart, lineEnd);
+  }
+
+  document.querySelectorAll('.story-editor-toolbar button').forEach((button) => {
+    button.addEventListener('mousedown', (event) => event.preventDefault());
+    button.addEventListener('click', () => {
+      const { selectionStart: start, selectionEnd: end, value } = postContent;
+      const selected = value.slice(start, end);
+      const inlineFormats = {
+        bold: ['**', '**'],
+        italic: ['*', '*'],
+        underline: ['++', '++'],
+        strike: ['~~', '~~']
+      };
+      if (inlineFormats[button.dataset.format]) {
+        const [before, after] = inlineFormats[button.dataset.format];
+        insertEditorText(`${before}${selected || 'text'}${after}`, start, end);
+        postContent.setSelectionRange(start + before.length, start + before.length + (selected || 'text').length);
+      } else if (['h1', 'h2', 'h3', 'ul', 'ol', 'quote'].includes(button.dataset.format)) {
+        toggleLinePrefix(({ h1: '# ', h2: '## ', h3: '### ', ul: '- ', ol: '1. ', quote: '> ' })[button.dataset.format]);
+      } else if (button.dataset.format.startsWith('align-')) {
+        const alignment = button.dataset.format.slice(6);
+        formatSelectedLines(`:::${alignment}`, ':::');
+      } else if (button.dataset.format === 'link') {
+        const url = window.prompt('Enter the link URL (https:// or mailto:).');
+        if (!url) return;
+        const trimmedUrl = url.trim();
+        if (!/^(https?:\/\/|mailto:)[^\s]+$/i.test(trimmedUrl)) {
+          showMessage(postMessage, 'Enter a valid http(s) or mailto link.', true);
+          return;
+        }
+        const linkText = selected || trimmedUrl;
+        insertEditorText(`[${linkText}](${trimmedUrl})`, start, end);
+      } else if (button.dataset.format === 'image') {
+        const url = window.prompt('Enter the image URL (https://).');
+        if (!url) return;
+        const trimmedUrl = url.trim();
+        if (!/^https?:\/\/[^\s]+$/i.test(trimmedUrl)) {
+          showMessage(postMessage, 'Enter a valid https image URL.', true);
+          return;
+        }
+        const alt = selected || 'Story image';
+        insertEditorText(`![${alt}](${trimmedUrl})`, start, end);
+      } else if (button.dataset.format === 'undo' && editorHistoryIndex > 0) {
+        restoringEditorHistory = true;
+        postContent.value = editorHistory[--editorHistoryIndex];
+        postContent.setSelectionRange(postContent.value.length, postContent.value.length);
+        restoringEditorHistory = false;
+      } else if (button.dataset.format === 'redo' && editorHistoryIndex < editorHistory.length - 1) {
+        restoringEditorHistory = true;
+        postContent.value = editorHistory[++editorHistoryIndex];
+        postContent.setSelectionRange(postContent.value.length, postContent.value.length);
+        restoringEditorHistory = false;
+      }
+    });
+  });
+
+  function renderPostFaqs(faqs = []) {
+    postFaqList.replaceChildren();
+    faqs.forEach((faq) => {
+      const row = document.createElement('div');
+      row.className = 'post-faq-row';
+      row.innerHTML = '<label>Question<input class="post-faq-question" maxlength="250" required></label><label>Answer<textarea class="post-faq-answer" maxlength="2000" rows="3" required></textarea></label><button class="post-faq-remove" type="button">Remove FAQ</button>';
+      row.querySelector('.post-faq-question').value = faq.question;
+      row.querySelector('.post-faq-answer').value = faq.answer;
+      row.querySelector('.post-faq-remove').addEventListener('click', () => {
+        row.remove();
+        postFaqEmpty.hidden = postFaqList.childElementCount > 0;
+      });
+      postFaqList.append(row);
+    });
+    postFaqEmpty.hidden = postFaqList.childElementCount > 0;
+  }
+
+  document.getElementById('add-post-faq').addEventListener('click', () => {
+    const currentFaqs = [...postFaqList.querySelectorAll('.post-faq-row')].map((row) => ({
+      question: row.querySelector('.post-faq-question').value,
+      answer: row.querySelector('.post-faq-answer').value
+    }));
+    currentFaqs.push({ question: '', answer: '' });
+    renderPostFaqs(currentFaqs);
+    postFaqList.lastElementChild.querySelector('.post-faq-question').focus();
+  });
+
+  function formatDateInput(value) {
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10);
+    const date = value ? new Date(value) : new Date();
+    if (Number.isNaN(date.getTime())) return '';
+    const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+    return localDate.toISOString().slice(0, 10);
+  }
+
+  document.getElementById('post-date').value = formatDateInput();
   postTitle.addEventListener('input', () => {
     if (!postSlug.dataset.edited) postSlug.value = slugify(postTitle.value);
   });
@@ -319,6 +461,9 @@
     postForm.reset();
     editingPostId = null;
     postCover = '';
+    resetEditorHistory('');
+    document.getElementById('post-date').value = formatDateInput();
+    renderPostFaqs();
     postSlug.dataset.edited = '';
     postCoverPreview.style.display = 'none';
     document.getElementById('editor-title').textContent = 'Write a new story';
@@ -335,8 +480,16 @@
       category: document.getElementById('post-category').value,
       cover: postCover,
       excerpt: document.getElementById('post-excerpt').value.trim(),
-      content: document.getElementById('post-content').value.trim(),
-      published: document.getElementById('post-published').checked
+      content: postContent.value.trim(),
+      published: document.getElementById('post-published').checked,
+      date: document.getElementById('post-date').value,
+      seoFocusKeyword: document.getElementById('post-seo-keyword').value.trim(),
+      seoTitle: document.getElementById('post-seo-title').value.trim(),
+      seoDescription: document.getElementById('post-seo-description').value.trim(),
+      faqs: [...postFaqList.querySelectorAll('.post-faq-row')].map((row) => ({
+        question: row.querySelector('.post-faq-question').value.trim(),
+        answer: row.querySelector('.post-faq-answer').value.trim()
+      }))
     };
     try {
       const result = await request(editingPostId
@@ -368,8 +521,13 @@
       postSlug.dataset.edited = 'true';
       document.getElementById('post-category').value = post.category;
       document.getElementById('post-excerpt').value = post.excerpt;
-      document.getElementById('post-content').value = post.content;
+      resetEditorHistory(post.content);
       document.getElementById('post-published').checked = post.published;
+      document.getElementById('post-date').value = formatDateInput(post.date);
+      document.getElementById('post-seo-keyword').value = post.seoFocusKeyword || '';
+      document.getElementById('post-seo-title').value = post.seoTitle || '';
+      document.getElementById('post-seo-description').value = post.seoDescription || '';
+      renderPostFaqs(post.faqs || []);
       postCover = post.cover || '';
       postCoverPreview.src = postCover;
       postCoverPreview.style.display = postCover ? 'block' : 'none';

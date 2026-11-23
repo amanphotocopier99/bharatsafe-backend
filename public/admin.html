@@ -214,9 +214,54 @@
             <label>Excerpt
               <textarea id="post-excerpt" required maxlength="180" rows="3" placeholder="A short introduction for the journal card..."></textarea>
             </label>
-            <label>Story
-              <textarea id="post-content" required rows="10" placeholder="Write your story here. Use # Heading for headings, **bold** for emphasis, and [link text](https://example.com) for links."></textarea>
+            <label for="post-content">Story content</label>
+            <div class="story-editor">
+              <div class="story-editor-toolbar" role="toolbar" aria-label="Story formatting">
+                <button type="button" data-format="bold" aria-label="Bold" title="Bold"><strong>B</strong></button>
+                <button type="button" data-format="italic" aria-label="Italic" title="Italic"><em>I</em></button>
+                <button type="button" data-format="underline" aria-label="Underline" title="Underline"><u>U</u></button>
+                <button type="button" data-format="strike" aria-label="Strikethrough" title="Strikethrough"><s>S</s></button>
+                <button type="button" data-format="h1" aria-label="Heading 1" title="Heading 1">H1</button>
+                <button type="button" data-format="h2" aria-label="Heading 2" title="Heading 2">H2</button>
+                <button type="button" data-format="h3" aria-label="Heading 3" title="Heading 3">H3</button>
+                <button type="button" data-format="ul" aria-label="Bulleted list" title="Bulleted list">• List</button>
+                <button type="button" data-format="ol" aria-label="Numbered list" title="Numbered list">1. List</button>
+                <button type="button" data-format="quote" aria-label="Quote" title="Quote">“ ”</button>
+                <button type="button" data-format="align-left" aria-label="Align left" title="Align left">⇤</button>
+                <button type="button" data-format="align-center" aria-label="Align center" title="Align center">↔</button>
+                <button type="button" data-format="align-right" aria-label="Align right" title="Align right">⇥</button>
+                <button type="button" data-format="align-justify" aria-label="Justify" title="Justify">☰</button>
+                <button type="button" data-format="link" aria-label="Insert link" title="Insert link">Link</button>
+                <button type="button" data-format="image" aria-label="Insert image" title="Insert image">Image</button>
+                <button type="button" data-format="undo" aria-label="Undo" title="Undo">↶</button>
+                <button type="button" data-format="redo" aria-label="Redo" title="Redo">↷</button>
+              </div>
+              <textarea id="post-content" required rows="14" placeholder="Write your story. Select text and use the toolbar to format headings, add links, or insert images."></textarea>
+            </div>
+            <p class="editor-help">Select text before choosing a formatting option. Links and images need a full http(s) URL.</p>
+            <label>Publish date
+              <input id="post-date" type="date" required />
             </label>
+            <section class="post-seo-fields" aria-labelledby="post-seo-heading">
+              <h3 id="post-seo-heading">SEO settings</h3>
+              <label>Focus keyword
+                <input id="post-seo-keyword" maxlength="100" placeholder="Main keyword for SEO" />
+              </label>
+              <label>SEO title
+                <input id="post-seo-title" maxlength="100" placeholder="Search result title" />
+              </label>
+              <label>SEO meta description
+                <textarea id="post-seo-description" maxlength="320" rows="3" placeholder="Meta description for search engines"></textarea>
+              </label>
+            </section>
+            <section class="post-faq-editor" aria-labelledby="post-faq-heading">
+              <div class="post-faq-heading">
+                <h3 id="post-faq-heading">Blog FAQs <span>(optional)</span></h3>
+                <button type="button" id="add-post-faq">+ Add FAQ</button>
+              </div>
+              <div id="post-faq-list"></div>
+              <p id="post-faq-empty">No FAQs added yet.</p>
+            </section>
             <label class="check-row">
               <input id="post-published" type="checkbox" checked /> Publish this story now
             </label>

@@ -7,6 +7,13 @@ const journalPostSchema = new mongoose.Schema({
   excerpt: { type: String, required: true, trim: true },
   content: { type: String, required: true },
   cover: { type: String, default: '' },
+  seoFocusKeyword: { type: String, default: '' },
+  seoTitle: { type: String, default: '' },
+  seoDescription: { type: String, default: '' },
+  faqs: [{
+    question: { type: String, trim: true },
+    answer: { type: String, trim: true }
+  }],
   published: { type: Boolean, default: false },
   date: { type: Date, default: Date.now }
 }, { timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' } });

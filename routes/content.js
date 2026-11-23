@@ -111,15 +111,31 @@ function validatePost(body) {
   const excerpt = typeof body.excerpt === 'string' ? body.excerpt.trim() : '';
   const content = typeof body.content === 'string' ? body.content.trim() : '';
   const cover = typeof body.cover === 'string' ? body.cover : '';
+  const date = body.date === undefined || body.date === null || body.date === ''
+    ? new Date()
+    : new Date(body.date);
+  const faqs = Array.isArray(body.faqs)
+    ? body.faqs.filter((faq) => faq && typeof faq.question === 'string' && typeof faq.answer === 'string')
+      .map(({ question, answer }) => ({ question: question.trim(), answer: answer.trim() }))
+      .filter(({ question, answer }) => question && answer && question.length <= 250 && answer.length <= 2000).slice(0, 20)
+    : [];
+  const seoFocusKeyword = typeof body.seoFocusKeyword === 'string' ? body.seoFocusKeyword.trim() : '';
+  const seoTitle = typeof body.seoTitle === 'string' ? body.seoTitle.trim() : '';
+  const seoDescription = typeof body.seoDescription === 'string' ? body.seoDescription.trim() : '';
   if (!slugPattern.test(slug) || slug.length > 80 || !title || title.length > 140 || !category || category.length > 60 ||
-      !excerpt || excerpt.length > 500 || !content || content.length > 50000 || cover.length > 4_000_000) {
+      !excerpt || excerpt.length > 500 || !content || content.length > 50000 || cover.length > 4_000_000 ||
+      Number.isNaN(date.getTime()) || seoFocusKeyword.length > 100 || seoTitle.length > 100 ||
+      seoDescription.length > 320) {
     return null;
   }
   if (cover && !cover.startsWith('/') && !/^https?:\/\//i.test(cover) &&
       !/^data:image\/(?:png|jpe?g|webp);base64,/i.test(cover)) {
     return null;
   }
-  return { slug, title, category, excerpt, content, cover, published: body.published === true };
+  return {
+    slug, title, category, excerpt, content, cover, date, faqs,
+    seoFocusKeyword, seoTitle, seoDescription, published: body.published === true
+  };
 }
 
 router.get('/products', async (req, res) => {
